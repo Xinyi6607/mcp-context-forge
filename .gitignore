@@ -288,3 +288,5 @@ mcpgateway/static/vendor/
 # Generated performance test files
 nginx.conf
 docker-compose.perf.yml
+cosign.key
+cosign.pub
