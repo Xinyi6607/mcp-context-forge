@@ -76,10 +76,14 @@ Makes a catalog of MCP servers that go trough server_tier.
 """
 
 # Standard
+from datetime import datetime
 import uuid
 
 # Third-Party
 from server_tier import server_tier
+import json
+import csv
+from fpdf import FPDF
 
 
 class catalog:
@@ -90,28 +94,34 @@ class catalog:
         self.servers = servers
         self.approved = {"verified": approved[0], "standard": approved[1], "community": approved[2], "untrusted": approved[3]}
 
-    def display(self):
-        """Displays the catalog of servers"""
+    def display(self) -> dict[uuid.UUID, dict[str, str | int | list[int]]]: 
+        """Displays the catalog of servers by returning a dict of all servers which are dicts themselves"""
 
         # can do, but will slow the program if done every time we want to display self.sort_servers()
 
+        output = {}
         for server in self.servers:
-            print(server.score)
-            print(self.settings("minimum_trust_score"))
             if server.score < self.settings("minimum_trust_score"):  # type: ignore
                 continue
-            print(f"Name: {server.name}")
-            print(f"Version: {server.version}")
-            print(f"Source Type: {server.source_type}")
+            
+            server_data: dict[str, str | int | list[int]] = {
+                "name": server.name,
+                "version": server.version,
+                "source_type": server.source_type,
+            }
+            
             if self.settings("show_trust_score"):
-                print(f"Trust Score: {server.score}")
+                server_data.update({"trust_score" : server.score})
             if self.settings("show_vulnerability_summary"):
-                print(f"Vulnerability Summary: {server.scanning()}")
+                server_data.update({"vulnerability_summary": server.errors})
             if self.settings("show_last_assessed"):
-                print(f"Last Assessed: {server.last_checked}")
+                server_data.update({"last_assessed": (server.last_checked - datetime.now()).days})
             if self.settings("show_sbom_indicator"):
-                print(f"SBOM Indicator: {'Yes' if server.path else 'No'}")
-            print("\n")
+                server_data.update({"sbom" : server.sbom})
+            
+            output[server.id] = server_data
+        
+        return output # type: ignore
 
     def add_server(self, server: server_tier):
         """Adds a server to the catalog"""
@@ -124,16 +134,15 @@ class catalog:
     def settings(self, setting: str):
         """Returns the display settings for the catalog"""
         settings = {"show_trust_score": True, "show_vulnerability_summary": True, "show_last_assessed": True, "show_sbom_indicator": True, "default_sort": "trust_score", "minimum_trust_score": 0}
-
         return settings[setting]  # type: ignore
 
-    def sort_servers(self, by: str = "trust_score"):
+    def sort_servers(self, sorting: str = "trust_score"):
         """Sorts the servers in the catalog (Very good, but maybe make a red-black tree as faster due to no sorting needed)"""
-        if by == "trust_score":
+        if sorting == "trust_score":
             self.servers.sort(key=lambda s: s.score, reverse=True)
-        elif by == "last_assessed":
+        elif sorting == "last_assessed":
             self.servers.sort(key=lambda s: s.last_checked, reverse=True)
-        elif by == "vulnerability_count":
-            self.servers.sort(key=lambda s: sum(s.scanning()), reverse=True)
+        elif sorting == "vulnerability_count":
+            self.servers.sort(key=lambda s: sum(s.errors), reverse=True)
         # Add more sorting options if needed
 >>>>>>> 09bc6148 (Update both catalog and server_tier by requirements)
