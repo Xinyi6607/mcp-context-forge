@@ -63,9 +63,6 @@ class catalog:
     def remove_server(self, server_id: uuid.UUID):
         """Removes a server from the catalog by its ID"""
         self.servers = [s for s in self.servers if s.id != server_id]  # Implement a better way to remove?
-    def remove_server(self, server_id: uuid.UUID):
-        """Removes a server from the catalog by its ID"""
-        self.servers = [s for s in self.servers if s.id != server_id]  # Implement a better way to remove?
 
     def settings(self, setting: str):
         """Returns the display settings for the catalog"""
