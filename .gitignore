@@ -290,3 +290,4 @@ nginx.conf
 docker-compose.perf.yml
 cosign.key
 cosign.pub
+scanner-report.json
