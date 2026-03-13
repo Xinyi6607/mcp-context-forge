@@ -355,6 +355,38 @@ test:integration:webgoat:
     - main
     - /^feat\/.*integration.*$/
 
+# Test: Integration tests for Image Signing (Python 3.12)
+test:integration:image-signing:
+  stage: test
+  image: python:3.12
+  extends: .python_job
+  timeout: 20 minutes
+  script:
+    - uv pip install --system --group dev . 2>&1 | tail -20
+    - python -c "import pytest; print('pytest OK')" || (echo "pytest missing"; exit 1)
+    - echo "Running image signing integration tests..."
+    - |
+      uv run pytest \
+        tests/integration/test_image_signing/ \
+        -v \
+        --tb=short \
+        --timeout=600 \
+        --capture=no \
+        -o junit_family=xunit2 \
+        --junit-xml=junit-integration-image-signing.xml
+  artifacts:
+    paths:
+      - tests/integration/test_image_signing/.pytest_cache/
+      - junit-integration-image-signing.xml
+    reports:
+      junit: junit-integration-image-signing.xml
+    expire_in: 30 days
+  allow_failure: true
+  only:
+    - main
+    - merge_requests
+    - /^feat\/.*integration.*$/    
+
 # ═══════════════════════════════════════════════════════════════
 # BUILD STAGE (Docker Images)
 # ═══════════════════════════════════════════════════════════════
